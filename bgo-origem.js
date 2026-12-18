@@ -18,8 +18,11 @@
     if (p.get("utm_source")) {
       return { s: p.get("utm_source"), m: p.get("utm_medium") || "", c: p.get("utm_campaign") || "" };
     }
-    if (p.get("gclid")) return { s: "google ads", m: "cpc", c: "" };
-    if (p.get("fbclid")) return { s: "facebook ads", m: "cpc", c: "" };
+    // Google Ads: gclid, ou gbraid/wbraid (cliques no iPhone) ou gad_source (auto-tagging)
+    if (p.get("gclid") || p.get("gbraid") || p.get("wbraid") || p.get("gad_source")) {
+      return { s: "google ads", m: p.get("utm_medium") || "cpc", c: p.get("utm_campaign") || "" };
+    }
+    if (p.get("fbclid")) return { s: "facebook ads", m: p.get("utm_medium") || "cpc", c: p.get("utm_campaign") || "" };
 
     // 2) Sem campanha → olha de onde veio (referrer)
     var r = document.referrer || "";

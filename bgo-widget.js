@@ -131,15 +131,24 @@
     wrap.appendChild(lbl); wrap.appendChild(ta); parent.appendChild(wrap);
   }
 
+  // Origem gravada pelo bgo-origem.js nesta sessão (primeira página que a pessoa abriu)
+  function origemSalva() {
+    var o = null;
+    try { o = JSON.parse(sessionStorage.getItem("bgo_origem") || "null"); } catch (e) { }
+    return (o && o.s && o.s !== "direto") ? o : null;
+  }
   function origem() {
     var p = new URLSearchParams(window.location.search);
     if (p.get("utm_source")) return p.get("utm_source");
-    if (p.get("gclid")) return "google ads";
+    // gbraid/wbraid: cliques de anúncio no iPhone chegam sem gclid
+    if (p.get("gclid") || p.get("gbraid") || p.get("wbraid") || p.get("gad_source")) return "google ads";
     if (p.get("fbclid")) return "facebook ads";
     // veio de um anúncio antes e navegou pelo site → mantém a origem do anúncio
     if (CK.utm_source) return CK.utm_source;
     if (CK.gclid || CK.gbraid || CK.wbraid) return "google ads";
     if (CK.fbclid) return "facebook ads";
+    var os = origemSalva();
+    if (os) return os.s;
     var r = document.referrer || "";
     if (!r) return "direto";
     var h; try { h = new URL(r).hostname.toLowerCase(); } catch (e) { return "direto"; }
@@ -158,7 +167,10 @@
   }
   function utms() {
     var p = new URLSearchParams(window.location.search);
-    var u = { utm_source: origem(), utm_medium: p.get("utm_medium") || CK.utm_medium || "", utm_campaign: p.get("utm_campaign") || CK.utm_campaign || "", pagina: window.location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? "Mobile" : "Desktop" };
+    // meio/campanha da origem salva só quando a URL atual não traz origem própria
+    var temNaUrl = ["utm_source", "gclid", "gbraid", "wbraid", "gad_source", "fbclid"].some(function (k) { return p.get(k); });
+    var os = temNaUrl ? {} : (origemSalva() || {});
+    var u = { utm_source: origem(), utm_medium: p.get("utm_medium") || CK.utm_medium || os.m || "", utm_campaign: p.get("utm_campaign") || CK.utm_campaign || os.c || "", pagina: window.location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? "Mobile" : "Desktop" };
     // só com data-rastreio="1" e só quando existir: cada campo novo vira coluna na planilha
     if (TRACK) ["gclid", "gbraid", "wbraid", "fbclid", "utm_term", "utm_content"].forEach(function (k) {
       var v = p.get(k) || CK[k];
